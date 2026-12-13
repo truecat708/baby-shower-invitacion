@@ -86,7 +86,7 @@ button:hover,.button:hover{transform:translateY(-2px)}
     <p class="kicker">La dulce espera está por terminar</p>
     <div class="royal-line" aria-hidden="true">♡</div>
     <h1>Baby<br>Shower</h1>
-    <p>Te invitamos a celebrar la llegada de nuestro pequeño príncipe, con amor y alegría para <strong>Idania Ruiz Zamora</strong>.</p>
+    <p>Con amor y alegría te esperamos para celebrar este día tan especial junto a <strong>Idania Ruiz Zamora</strong> y la llegada de su pequeño príncipe.</p>
     <button id="open" type="button">Abrir invitación ✦</button>
   </div>
 
@@ -121,11 +121,12 @@ button:hover,.button:hover{transform:translateY(-2px)}
 </section>
 </main>
 
-<button class="music" id="music" type="button" aria-pressed="false">♫ Música: activar</button>
+<button class="music" id="music" type="button" aria-pressed="true">♫ Música: pausar</button>
 <script>
-document.getElementById('open').addEventListener('click',()=>{
+document.getElementById('open').addEventListener('click',async()=>{
   document.getElementById('intro').hidden=true;
   document.getElementById('details').hidden=false;
+  await startMusic();
 });
 const eventTime=new Date('2026-12-26T18:00:00-05:00').getTime();
 function updateCountdown(){
@@ -142,21 +143,56 @@ function updateCountdown(){
 updateCountdown();
 setInterval(updateCountdown,1000);
 
-let audio,timer,note=0;
-const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46];
+let audio,master,timer,beat=0;
+const melody=[
+  523.25,659.25,783.99,659.25,587.33,698.46,880,783.99,
+  523.25,659.25,783.99,987.77,880,783.99,698.46,659.25
+];
+const percussion=[523.25,392,523.25,659.25];
 const music=document.getElementById('music');
 function playNote(){
   if(!audio||audio.state!=='running')return;
-  const osc=audio.createOscillator(),gain=audio.createGain();
-  osc.type='sine';
-  osc.frequency.value=notes[note++%notes.length];
-  gain.gain.setValueAtTime(.0001,audio.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.07,audio.currentTime+.06);
-  gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.75);
-  osc.connect(gain);
-  gain.connect(audio.destination);
-  osc.start();
-  osc.stop(audio.currentTime+.8);
+  const now=audio.currentTime;
+
+  const tone=audio.createOscillator(),toneGain=audio.createGain();
+  tone.type='triangle';
+  tone.frequency.value=melody[beat%melody.length];
+  toneGain.gain.setValueAtTime(.0001,now);
+  toneGain.gain.exponentialRampToValueAtTime(.16,now+.045);
+  toneGain.gain.exponentialRampToValueAtTime(.0001,now+.48);
+  tone.connect(toneGain);
+  toneGain.connect(master);
+  tone.start(now);
+  tone.stop(now+.52);
+
+  if(beat%2===0){
+    const warm=audio.createOscillator(),warmGain=audio.createGain();
+    warm.type='sine';
+    warm.frequency.value=percussion[(beat/2)%percussion.length];
+    warmGain.gain.setValueAtTime(.0001,now);
+    warmGain.gain.exponentialRampToValueAtTime(.07,now+.035);
+    warmGain.gain.exponentialRampToValueAtTime(.0001,now+.36);
+    warm.connect(warmGain);
+    warmGain.connect(master);
+    warm.start(now);
+    warm.stop(now+.38);
+  }
+  beat++;
+}
+async function startMusic(){
+  if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();
+  if(!master){
+    master=audio.createGain();
+    master.gain.value=.72;
+    master.connect(audio.destination);
+  }
+  await audio.resume();
+  if(!timer){
+    playNote();
+    timer=setInterval(playNote,520);
+    music.textContent='♫ Música: pausar';
+    music.setAttribute('aria-pressed','true');
+  }
 }
 music.addEventListener('click',async()=>{
   if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();
@@ -167,11 +203,7 @@ music.addEventListener('click',async()=>{
     music.textContent='♫ Música: activar';
     music.setAttribute('aria-pressed','false');
   }else{
-    await audio.resume();
-    playNote();
-    timer=setInterval(playNote,850);
-    music.textContent='♫ Música: pausar';
-    music.setAttribute('aria-pressed','true');
+    await startMusic();
   }
 });
 </script>
