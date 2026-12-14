@@ -47,7 +47,7 @@ button:hover,.button:hover{transform:translateY(-2px)}
 .closing{margin:16px 0 0;color:#9d6882;font-style:italic}
 .music-control{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;min-width:152px;border:1px solid #8bdcff;border-radius:28px;padding:13px 20px;background:linear-gradient(135deg,#17699f,#3d8fbc 60%,#8067a8);color:#fff;font:700 12px Arial,sans-serif;cursor:pointer;box-shadow:0 8px 24px #123d6e70}
 .music-control[aria-pressed="true"]{background:linear-gradient(135deg,#178c78,#35a98a 60%,#66b97c);border-color:#a8f0cd}
-.audio-frame{position:fixed;left:-10000px;top:0;width:200px;height:200px;border:0;pointer-events:none}
+.audio-frame{position:fixed;left:-10000px;top:0;width:200px;height:200px;overflow:hidden;pointer-events:none}
 @keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
 @keyframes twinkle{50%{opacity:.48;transform:scale(.88)}}
 @keyframes shoot{0%,55%,100%{opacity:0;transform:translate(24px,-12px) rotate(-32deg)}62%{opacity:.9}72%{opacity:0;transform:translate(-72px,38px) rotate(-32deg)}}
@@ -127,8 +127,8 @@ button:hover,.button:hover{transform:translateY(-2px)}
 </section>
 </main>
 
-<iframe id="audioFrame" class="audio-frame" title="Audio de ambientación" aria-hidden="true" tabindex="-1" allow="autoplay; encrypted-media"></iframe>
-<button class="music-control" id="musicControl" type="button" aria-pressed="false">♫ Música: apagada</button>
+<div id="audioFrame" class="audio-frame" aria-hidden="true"></div>
+<button class="music-control" id="musicControl" type="button" aria-pressed="false" disabled>♫ Música: cargando</button>
 <script>
 document.getElementById('open').addEventListener('click',()=>{
   document.getElementById('intro').hidden=true;
@@ -136,19 +136,37 @@ document.getElementById('open').addEventListener('click',()=>{
 });
 const musicControl=document.getElementById('musicControl');
 const audioFrame=document.getElementById('audioFrame');
-const audioUrl='https://www.youtube.com/embed/LsXRIrUrCac?autoplay=1&mute=0&controls=0&playsinline=1&loop=1&playlist=LsXRIrUrCac&enablejsapi=1&origin=https%3A%2F%2Ftruecat708.github.io';
-let musicOn=false;
+let spotifyController=null,spotifyPlaying=false;
+window.onSpotifyIframeApiReady=(IFrameAPI)=>{
+  IFrameAPI.createController(audioFrame,{
+    uri:'spotify:track:6EQ18D8PPgzGGr8WusMDKy',
+    width:'200',
+    height:'200'
+  },controller=>{
+    spotifyController=controller;
+    controller.addListener('ready',()=>{
+      musicControl.disabled=false;
+      musicControl.textContent='♫ Música: apagada';
+    });
+    controller.addListener('playback_update',event=>{
+      spotifyPlaying=!event.data.isPaused;
+      musicControl.textContent=spotifyPlaying?'♫ Música: encendida':'♫ Música: apagada';
+      musicControl.setAttribute('aria-pressed',String(spotifyPlaying));
+    });
+  });
+};
+const spotifyApi=document.createElement('script');
+spotifyApi.src='https://open.spotify.com/embed/iframe-api/v1';
+spotifyApi.async=true;
+spotifyApi.onerror=()=>{
+  musicControl.disabled=true;
+  musicControl.textContent='♫ Música no disponible';
+};
+document.head.appendChild(spotifyApi);
 musicControl.addEventListener('click',()=>{
-  musicOn=!musicOn;
-  if(musicOn){
-    audioFrame.src=audioUrl;
-    musicControl.textContent='♫ Música: encendida';
-    musicControl.setAttribute('aria-pressed','true');
-  }else{
-    audioFrame.removeAttribute('src');
-    musicControl.textContent='♫ Música: apagada';
-    musicControl.setAttribute('aria-pressed','false');
-  }
+  if(!spotifyController)return;
+  if(spotifyPlaying)spotifyController.pause();
+  else spotifyController.play();
 });
 const eventTime=new Date('2026-12-26T18:00:00-05:00').getTime();
 function updateCountdown(){
