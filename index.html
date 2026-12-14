@@ -47,7 +47,6 @@ button:hover,.button:hover{transform:translateY(-2px)}
 .closing{margin:16px 0 0;color:#9d6882;font-style:italic}
 .music-control{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;min-width:152px;border:1px solid #8bdcff;border-radius:28px;padding:13px 20px;background:linear-gradient(135deg,#17699f,#3d8fbc 60%,#8067a8);color:#fff;font:700 12px Arial,sans-serif;cursor:pointer;box-shadow:0 8px 24px #123d6e70}
 .music-control[aria-pressed="true"]{background:linear-gradient(135deg,#178c78,#35a98a 60%,#66b97c);border-color:#a8f0cd}
-.audio-frame{position:fixed;left:-10000px;top:0;width:200px;height:200px;overflow:hidden;pointer-events:none}
 @keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
 @keyframes twinkle{50%{opacity:.48;transform:scale(.88)}}
 @keyframes shoot{0%,55%,100%{opacity:0;transform:translate(24px,-12px) rotate(-32deg)}62%{opacity:.9}72%{opacity:0;transform:translate(-72px,38px) rotate(-32deg)}}
@@ -127,47 +126,84 @@ button:hover,.button:hover{transform:translateY(-2px)}
 </section>
 </main>
 
-<div id="audioFrame" class="audio-frame" aria-hidden="true"></div>
-<button class="music-control" id="musicControl" type="button" aria-pressed="false" disabled>♫ Música: cargando</button>
+<button class="music-control" id="musicControl" type="button" aria-pressed="false">♫ Preparando música…</button>
 <script>
 document.getElementById('open').addEventListener('click',()=>{
   document.getElementById('intro').hidden=true;
   document.getElementById('details').hidden=false;
+  startMusic();
 });
 const musicControl=document.getElementById('musicControl');
-const audioFrame=document.getElementById('audioFrame');
-let spotifyController=null,spotifyPlaying=false;
-window.onSpotifyIframeApiReady=(IFrameAPI)=>{
-  IFrameAPI.createController(audioFrame,{
-    uri:'spotify:track:6EQ18D8PPgzGGr8WusMDKy',
-    width:'200',
-    height:'200'
-  },controller=>{
-    spotifyController=controller;
-    controller.addListener('ready',()=>{
-      musicControl.disabled=false;
-      musicControl.textContent='♫ Música: apagada';
-    });
-    controller.addListener('playback_update',event=>{
-      spotifyPlaying=!event.data.isPaused;
-      musicControl.textContent=spotifyPlaying?'♫ Música: encendida':'♫ Música: apagada';
-      musicControl.setAttribute('aria-pressed',String(spotifyPlaying));
-    });
-  });
-};
-const spotifyApi=document.createElement('script');
-spotifyApi.src='https://open.spotify.com/embed/iframe-api/v1';
-spotifyApi.async=true;
-spotifyApi.onerror=()=>{
-  musicControl.disabled=true;
-  musicControl.textContent='♫ Música no disponible';
-};
-document.head.appendChild(spotifyApi);
+let audioContext,musicTimer,beat=0,musicIsPlaying=false;
+const melody=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,392,440,523.25,659.25,783.99,880,783.99,659.25,587.33];
+const bass=[130.81,174.61,146.83,196];
+function playTone(frequency,{wave='sine',volume=.22,duration=.58,filterFrequency=2400}={}){
+  const now=audioContext.currentTime;
+  const oscillator=audioContext.createOscillator();
+  const filter=audioContext.createBiquadFilter();
+  const envelope=audioContext.createGain();
+  oscillator.type=wave;
+  oscillator.frequency.value=frequency;
+  filter.type='lowpass';
+  filter.frequency.value=filterFrequency;
+  envelope.gain.setValueAtTime(.0001,now);
+  envelope.gain.exponentialRampToValueAtTime(volume,now+.06);
+  envelope.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  oscillator.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now+duration+.02);
+}
+function playMeasure(){
+  if(!audioContext||audioContext.state!=='running')return;
+  playTone(melody[beat%melody.length],{wave:'triangle',volume:.24,duration:.64});
+  if(beat%4===0)playTone(bass[(beat/4)%bass.length],{volume:.11,duration:1.45,filterFrequency:700});
+  if(beat%8===0){
+    playTone(melody[beat%melody.length]/2,{volume:.035,duration:3.1,filterFrequency:500});
+    playTone(melody[(beat+2)%melody.length]/2,{volume:.026,duration:3.1,filterFrequency:500});
+  }
+  beat++;
+}
+async function startMusic(){
+  try{
+    if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();
+    await audioContext.resume();
+    if(audioContext.state!=='running')throw new Error('Audio playback is awaiting a user gesture.');
+    if(musicIsPlaying)return;
+    musicIsPlaying=true;
+    beat=0;
+    playMeasure();
+    musicTimer=setInterval(playMeasure,720);
+    musicControl.textContent='♫ Detener música';
+    musicControl.setAttribute('aria-pressed','true');
+  }catch(error){
+    if(audioContext&&audioContext.state!=='running'){
+      musicControl.textContent='♫ Tocar para activar música';
+    }else{
+      musicControl.textContent='♫ Música no disponible';
+      console.error('No se pudo iniciar la música ambiental.',error);
+    }
+    musicControl.setAttribute('aria-pressed','false');
+  }
+}
+function stopMusic(){
+  if(musicTimer)clearInterval(musicTimer);
+  musicTimer=null;
+  musicIsPlaying=false;
+  if(audioContext&&audioContext.state==='running')audioContext.suspend();
+  musicControl.textContent='♫ Activar música';
+  musicControl.setAttribute('aria-pressed','false');
+}
 musicControl.addEventListener('click',()=>{
-  if(!spotifyController)return;
-  if(spotifyPlaying)spotifyController.pause();
-  else spotifyController.play();
+  if(musicIsPlaying)stopMusic();
+  else startMusic();
 });
+document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('#musicControl'))startMusic();
+},{once:true});
+document.addEventListener('keydown',()=>startMusic(),{once:true});
+startMusic();
 const eventTime=new Date('2026-12-26T18:00:00-05:00').getTime();
 function updateCountdown(){
   let left=Math.max(0,eventTime-Date.now());
