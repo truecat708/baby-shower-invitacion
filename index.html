@@ -123,7 +123,7 @@ button:hover,.button:hover{transform:translateY(-2px)}
     <a class="button" href="https://www.google.com/maps/place/12%C2%B002%2750.1%22S+76%C2%B057%2722.9%22W/@-12.0472517,-76.9589424,17z/data=!3m1!4b1!4m4!3m3!8m2!3d-12.0472517!4d-76.9563675?hl=es&amp;entry=ttu&amp;g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener">Ver ubicación en Google Maps ↗</a>
     <p class="kicker">Música para celebrar</p>
     <div class="spotify">
-      <iframe title="El baile del sapito de Belinda en Spotify" src="https://open.spotify.com/embed/track/6EQ18D8PPgzGGr8WusMDKy?utm_source=generator&amp;theme=0&amp;autoplay=1" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+      <iframe id="spotifyPlayer" title="El baile del sapito de Belinda en Spotify" data-src="https://open.spotify.com/embed/track/6EQ18D8PPgzGGr8WusMDKy?utm_source=generator&amp;theme=0&amp;autoplay=1" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
     </div>
     <p class="closing">Tu presencia será el regalo más bonito para celebrar su bienvenida.</p>
   </div>
@@ -134,6 +134,8 @@ button:hover,.button:hover{transform:translateY(-2px)}
 document.getElementById('open').addEventListener('click',()=>{
   document.getElementById('intro').hidden=true;
   document.getElementById('details').hidden=false;
+  const player=document.getElementById('spotifyPlayer');
+  if(!player.hasAttribute('src'))player.src=player.dataset.src;
 });
 const eventTime=new Date('2026-12-26T18:00:00-05:00').getTime();
 function updateCountdown(){
