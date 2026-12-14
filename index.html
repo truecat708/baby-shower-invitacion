@@ -45,14 +45,14 @@ button:hover,.button:hover{transform:translateY(-2px)}
 .unit{background:linear-gradient(145deg,#edf7ff,#f7edfa);border:1px solid #c8d8e6;border-radius:14px;padding:9px 5px;min-width:58px;font:700 9px Arial,sans-serif;color:#617b9a}.unit:nth-child(2){background:linear-gradient(145deg,#fff1ed,#ffe1e7);border-color:#f1c2bd;color:#9a6172}.unit:nth-child(3){background:linear-gradient(145deg,#f3efff,#e7e0ff);border-color:#d0c3e9;color:#74618d}.unit:nth-child(4){background:linear-gradient(145deg,#fff7df,#fcecc0);border-color:#ecd697;color:#8a7047}.unit b{display:block;font-size:21px;font-weight:700;margin-bottom:2px;color:#735d91}.unit:nth-child(2) b{color:#bd6d7f}.unit:nth-child(3) b{color:#805ba1}.unit:nth-child(4) b{color:#b08435}
 .address{font-size:14px;line-height:1.55}
 .closing{margin:16px 0 0;color:#9d6882;font-style:italic}
-.spotify{width:min(100%,360px);margin:18px auto 10px;padding:8px;border:1px solid #65b8de;border-radius:18px;background:linear-gradient(135deg,#e1f6ff,#f8e9f8);box-shadow:0 8px 24px #234d8050}
-.spotify iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
+.youtube-player{width:min(100%,360px);margin:18px auto 10px;padding:8px;border:1px solid #65b8de;border-radius:18px;background:linear-gradient(135deg,#e1f6ff,#f8e9f8);box-shadow:0 8px 24px #234d8050}
+.youtube-player iframe{display:block;width:100%;height:203px;border:0;border-radius:12px}
 @keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
 @keyframes twinkle{50%{opacity:.48;transform:scale(.88)}}
 @keyframes shoot{0%,55%,100%{opacity:0;transform:translate(24px,-12px) rotate(-32deg)}62%{opacity:.9}72%{opacity:0;transform:translate(-72px,38px) rotate(-32deg)}}
 @keyframes buzz{25%{transform:translate(-8px,-6px) rotate(4deg)}60%{transform:translate(5px,-10px) rotate(-3deg)}}
 @keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:430px){.card{min-height:calc(100svh - 16px);padding:26px 16px}.unit{min-width:54px}.gallery{height:118px}.gallery img{width:clamp(54px,17vw,76px)}.planet{display:none}.moon{font-size:40px;right:7%;top:3%}.side-symbol.s1{left:4%}.side-symbol.s2{right:4%}.side-symbol.s5,.side-symbol.s6{display:none}.comet.two{display:none}.spotify{width:100%;margin:12px auto 8px;padding:5px}}
+@media(max-width:430px){.card{min-height:calc(100svh - 16px);padding:26px 16px}.unit{min-width:54px}.gallery{height:118px}.gallery img{width:clamp(54px,17vw,76px)}.planet{display:none}.moon{font-size:40px;right:7%;top:3%}.side-symbol.s1{left:4%}.side-symbol.s2{right:4%}.side-symbol.s5,.side-symbol.s6{display:none}.comet.two{display:none}.youtube-player{width:100%;margin:12px auto 8px;padding:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -122,8 +122,8 @@ button:hover,.button:hover{transform:translateY(-2px)}
     </p>
     <a class="button" href="https://www.google.com/maps/place/12%C2%B002%2750.1%22S+76%C2%B057%2722.9%22W/@-12.0472517,-76.9589424,17z/data=!3m1!4b1!4m4!3m3!8m2!3d-12.0472517!4d-76.9563675?hl=es&amp;entry=ttu&amp;g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener">Ver ubicación en Google Maps ↗</a>
     <p class="kicker">Música para celebrar</p>
-    <div class="spotify">
-      <iframe id="spotifyPlayer" title="El baile del sapito de Belinda en Spotify" data-src="https://open.spotify.com/embed/track/6EQ18D8PPgzGGr8WusMDKy?utm_source=generator&amp;theme=0&amp;autoplay=1" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+    <div class="youtube-player">
+      <iframe id="youtubePlayer" title="El baile del sapito en YouTube" src="https://www.youtube.com/embed/LsXRIrUrCac?autoplay=1&amp;mute=0&amp;controls=1&amp;playsinline=1&amp;loop=1&amp;playlist=LsXRIrUrCac&amp;enablejsapi=1&amp;origin=https%3A%2F%2Ftruecat708.github.io&amp;rel=0" allow="autoplay; encrypted-media; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
     <p class="closing">Tu presencia será el regalo más bonito para celebrar su bienvenida.</p>
   </div>
@@ -134,8 +134,10 @@ button:hover,.button:hover{transform:translateY(-2px)}
 document.getElementById('open').addEventListener('click',()=>{
   document.getElementById('intro').hidden=true;
   document.getElementById('details').hidden=false;
-  const player=document.getElementById('spotifyPlayer');
-  if(!player.hasAttribute('src'))player.src=player.dataset.src;
+  document.getElementById('youtubePlayer').contentWindow.postMessage(
+    JSON.stringify({event:'command',func:'playVideo',args:[]}),
+    '*'
+  );
 });
 const eventTime=new Date('2026-12-26T18:00:00-05:00').getTime();
 function updateCountdown(){
