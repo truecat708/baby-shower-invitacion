@@ -136,10 +136,15 @@ document.getElementById('open').addEventListener('click',()=>{
 });
 const musicControl=document.getElementById('musicControl');
 let audioContext,musicBus,musicTimer,beat=0,musicIsPlaying=false,noiseBuffer;
-const tempo=124;
+const tempo=140;
 const stepMs=60000/tempo/2;
-const melody=[523.25,659.25,783.99,659.25,587.33,659.25,783.99,880,783.99,659.25,587.33,523.25,392,523.25,587.33,659.25];
-const bass=[130.81,174.61,146.83,196];
+const melody=[659.25,null,783.99,880,783.99,null,659.25,523.25,587.33,null,659.25,783.99,659.25,587.33,523.25,null];
+const progression=[
+  [130.81,[261.63,329.63,392]],
+  [174.61,[349.23,440,523.25]],
+  [196,[392,493.88,587.33]],
+  [130.81,[261.63,329.63,392]]
+];
 function makeNoiseBuffer(){
   const buffer=audioContext.createBuffer(1,audioContext.sampleRate, audioContext.sampleRate);
   const samples=buffer.getChannelData(0);
@@ -179,6 +184,43 @@ function playKick(){
   oscillator.start(now);
   oscillator.stop(now+.32);
 }
+function playConga(frequency=185){
+  const now=audioContext.currentTime;
+  const oscillator=audioContext.createOscillator();
+  const envelope=audioContext.createGain();
+  oscillator.type='sine';
+  oscillator.frequency.setValueAtTime(frequency*1.35,now);
+  oscillator.frequency.exponentialRampToValueAtTime(frequency,now+.075);
+  envelope.gain.setValueAtTime(.0001,now);
+  envelope.gain.exponentialRampToValueAtTime(.34,now+.006);
+  envelope.gain.exponentialRampToValueAtTime(.0001,now+.19);
+  oscillator.connect(envelope);
+  envelope.connect(musicBus);
+  oscillator.start(now);
+  oscillator.stop(now+.21);
+}
+function playLead(frequency){
+  const now=audioContext.currentTime;
+  const filter=audioContext.createBiquadFilter();
+  const envelope=audioContext.createGain();
+  filter.type='lowpass';
+  filter.frequency.setValueAtTime(1900,now);
+  filter.frequency.linearRampToValueAtTime(2700,now+.11);
+  envelope.gain.setValueAtTime(.0001,now);
+  envelope.gain.exponentialRampToValueAtTime(.23,now+.035);
+  envelope.gain.exponentialRampToValueAtTime(.0001,now+.3);
+  filter.connect(envelope);
+  envelope.connect(musicBus);
+  for(const [wave,detune] of [['sawtooth',-5],['triangle',5]]){
+    const oscillator=audioContext.createOscillator();
+    oscillator.type=wave;
+    oscillator.frequency.value=frequency;
+    oscillator.detune.value=detune;
+    oscillator.connect(filter);
+    oscillator.start(now);
+    oscillator.stop(now+.32);
+  }
+}
 function playNoiseHit({duration=.12,volume=.2,frequency=1800,filterType='highpass'}={}){
   const now=audioContext.currentTime;
   const source=audioContext.createBufferSource();
@@ -199,11 +241,19 @@ function playMeasure(){
   if(!audioContext||audioContext.state!=='running')return;
   const eighth=beat%8;
   const quarter=beat%2===0;
-  playTone(melody[beat%melody.length],{wave:'triangle',volume:.32,duration:.22,filterFrequency:3600});
-  if(quarter)playTone(bass[(Math.floor(beat/8))%bass.length],{wave:'triangle',volume:.2,duration:.38,filterFrequency:900});
+  const bar=Math.floor(beat/8)%progression.length;
+  const [root,chord]=progression[bar];
+  const note=melody[beat%melody.length];
+  if(note)playLead(note);
+  if(quarter)playTone(root,{wave:'triangle',volume:.28,duration:.42,filterFrequency:850});
   if(eighth===0||eighth===4)playKick();
   if(eighth===2||eighth===6)playNoiseHit({duration:.16,volume:.22,frequency:1300,filterType:'bandpass'});
-  playNoiseHit({duration:.045,volume:eighth%2===0?.065:.105,frequency:6500});
+  if(eighth===3||eighth===7)playConga(eighth===7?220:180);
+  playNoiseHit({duration:.055,volume:eighth%2===0?.09:.15,frequency:6800});
+  if(eighth===0)for(const frequency of chord){
+    playTone(frequency,{wave:'triangle',volume:.035,duration:1.55,filterFrequency:1200});
+  }
+  if(eighth===7)playTone(note||523.25,{wave:'sine',volume:.08,duration:.13,filterFrequency:5000});
   beat++;
 }
 async function startMusic(){
@@ -211,13 +261,13 @@ async function startMusic(){
     if(!audioContext){
       audioContext=new(window.AudioContext||window.webkitAudioContext)();
       const compressor=audioContext.createDynamicsCompressor();
-      compressor.threshold.value=-18;
-      compressor.knee.value=16;
-      compressor.ratio.value=5;
+      compressor.threshold.value=-12;
+      compressor.knee.value=12;
+      compressor.ratio.value=8;
       compressor.attack.value=.004;
       compressor.release.value=.18;
       musicBus=audioContext.createGain();
-      musicBus.gain.value=.78;
+      musicBus.gain.value=.95;
       musicBus.connect(compressor);
       compressor.connect(audioContext.destination);
       noiseBuffer=makeNoiseBuffer();
